@@ -2,6 +2,18 @@
 
 Este proyecto está desarrollado en **Django** y sigue una arquitectura modular orientada a dominios de negocio. Esta estructura garantiza escalabilidad, fácil mantenimiento y una separación clara de responsabilidades.
 
+## Despliegue en Render
+
+El archivo `render.yaml` configura un servicio web Docker con Gunicorn, archivos estáticos con WhiteNoise y un disco persistente para SQLite y los archivos subidos. En Render, crea un **Blueprint** conectado a este repositorio y acepta la configuración detectada. El servicio usa el plan pago `0.5c-512mb` porque SQLite necesita almacenamiento persistente; el plan gratuito no permite adjuntar un disco y puede borrar la base de datos al reiniciar o desplegar.
+
+Las migraciones se ejecutan al iniciar el servicio. Después del primer despliegue, crea el usuario administrador desde la Shell de Render:
+
+```sh
+python manage.py createsuperuser
+```
+
+La base de datos y los archivos multimedia de la computadora local no se copian al crear el servicio; la base de Render empieza vacía. Para habilitar el chat IA configura `GROQ_API_KEY`; para el envío de correos configura `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` y `DEFAULT_FROM_EMAIL` como variables de entorno en Render. Para un dominio personalizado configura `ALLOWED_HOSTS` y `CSRF_TRUSTED_ORIGINS` como variables de entorno.
+
 ## Servidor HTTPS local (sin Docker)
 
 Instala las dependencias opcionales de desarrollo:

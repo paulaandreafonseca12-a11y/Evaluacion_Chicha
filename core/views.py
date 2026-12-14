@@ -1,5 +1,6 @@
 from multiprocessing import context
 from django.contrib import messages  # type: ignore
+from django.http import HttpResponse
 
 
 from django.shortcuts import render,redirect, get_object_or_404 # type: ignore
@@ -18,6 +19,10 @@ from reservas.models import Reserva
 from catalogo.models import Producto, DetalleProducto
 from django.db.models import Sum
 from django.views.generic import ListView
+
+
+def health_check(request):
+    return HttpResponse("ok", content_type="text/plain")
 
 
     

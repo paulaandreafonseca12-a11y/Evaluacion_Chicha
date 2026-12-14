@@ -3,6 +3,7 @@ from pathlib import Path
 # pyrefly: ignore [missing-import]
 from decouple import config
 import certifi 
+from django.core.exceptions import ImproperlyConfigured
 
 # ======================================================
 # BASE DIR
@@ -12,14 +13,42 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # ======================================================
 # SECURITY
 # ======================================================
-SECRET_KEY = config("SECRET_KEY", default="django-insecure-build-only-change-in-production")
 DEBUG = os.environ.get("DEBUG", "True").lower() in ("true", "1", "t")
+SECRET_KEY = config(
+    "SECRET_KEY",
+    default="django-insecure-development-only",
+)
+if not DEBUG and SECRET_KEY == "django-insecure-development-only":
+    raise ImproperlyConfigured("Set a unique SECRET_KEY in production.")
 
-ALLOWED_HOSTS = config(
-    "ALLOWED_HOSTS",
-    default="*",
+render_hostname = os.environ.get("RENDER_EXTERNAL_HOSTNAME")
+if DEBUG:
+    ALLOWED_HOSTS = ["*"]
+else:
+    ALLOWED_HOSTS = config(
+        "ALLOWED_HOSTS",
+        default="",
+        cast=lambda v: [s.strip() for s in v.split(",") if s.strip()],
+    )
+    if render_hostname:
+        ALLOWED_HOSTS.append(render_hostname)
+    if not ALLOWED_HOSTS:
+        raise ImproperlyConfigured(
+            "Set ALLOWED_HOSTS or deploy with RENDER_EXTERNAL_HOSTNAME."
+        )
+
+CSRF_TRUSTED_ORIGINS = config(
+    "CSRF_TRUSTED_ORIGINS",
+    default="",
     cast=lambda v: [s.strip() for s in v.split(",") if s.strip()],
-) if not DEBUG else ["*"]
+)
+if render_hostname:
+    CSRF_TRUSTED_ORIGINS.append(f"https://{render_hostname}")
+
+SECURE_SSL_REDIRECT = not DEBUG
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
+SECURE_HSTS_SECONDS = 31536000 if not DEBUG else 0
 
 # ======================================================
 # APPLICATIONS
@@ -105,33 +134,11 @@ WSGI_APPLICATION = 'core.wsgi.application'
 # ======================================================
 
 DATABASES = {
-   'default': {
+    'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'NAME': Path(config("SQLITE_PATH", default=str(BASE_DIR / "db.sqlite3"))),
     }
 }
-#DATABASES = {
-   #'default': {
-        #'ENGINE': 'django.db.backends.mysql',
-        #'NAME': 'bdchichabarber',
-       #'USER': 'root',
-       #'PASSWORD': '12345678',
-       #'HOST': '127.0.0.1',
-       #'PORT': '3306',
-      #'OPTIONS': {
-        #'init_command': "SET sql_mode='STRICT_TRANS_TABLES'",
-       #}
-   #}
-#}
-       
-#DATABASES = {
-    #'default' :{
-       # 'ENGINE': 'django.db.backends.sqlite3',
-       # 'NAME': BASE_DIR / 'db.sqlite3',
-    #} 
-#}  
-
-
 
 # ======================================================
 # PASSWORD VALIDATION
@@ -166,7 +173,7 @@ STORAGES = {
     },
 }
 MEDIA_URL = '/media/'
-MEDIA_ROOT = BASE_DIR / 'media'
+MEDIA_ROOT = Path(config("MEDIA_ROOT", default=str(BASE_DIR / "media")))
 
 # ======================================================
 # LOGIN & USER
