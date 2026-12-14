@@ -13,7 +13,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # SECURITY
 # ======================================================
 SECRET_KEY = config("SECRET_KEY", default="django-insecure-build-only-change-in-production")
-DEBUG = config("DEBUG", default=False, cast=bool)
+DEBUG = os.environ.get("DEBUG", "True").lower() in ("true", "1", "t")
 
 ALLOWED_HOSTS = config(
     "ALLOWED_HOSTS",
